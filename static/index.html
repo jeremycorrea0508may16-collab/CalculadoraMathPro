@@ -21,7 +21,20 @@ h2{font-size:17px;color:var(--dark);margin:0 0 15px}
 .tabs button.active{background:var(--green);color:white}
 label{display:block;font-size:13px;font-weight:650;margin:13px 0 6px}
 input,select{width:100%;border:1px solid #cadbd0;border-radius:9px;padding:11px;background:#fcfdfc;color:var(--ink);font:inherit}
-math-field{display:block;width:100%;min-height:76px;border:1px solid #cadbd0;border-radius:10px;padding:12px;font-size:24px;background:#fcfdfc}
+math-field{
+ display:block;
+ width:100%;
+ max-width:100%;
+ min-width:0;
+ min-height:76px;
+ border:1px solid #cadbd0;
+ border-radius:10px;
+ padding:12px;
+ font-size:24px;
+ background:#fcfdfc;
+ overflow-x:auto;
+ overflow-y:hidden;
+}
 .keypad{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;margin-top:10px}
 .keypad button,.secondary{background:#f1f7f3;border:1px solid #d7e7dc;color:var(--green);border-radius:8px;padding:10px 4px;cursor:pointer;font-weight:650}
 .keypad button:hover,.secondary:hover{background:#e2f0e7}
@@ -29,10 +42,185 @@ math-field{display:block;width:100%;min-height:76px;border:1px solid #cadbd0;bor
 .primary:hover{background:var(--dark)}
 .options{display:flex;gap:12px;flex-wrap:wrap;margin-top:10px;font-size:13px}
 .options label{display:flex;align-items:center;gap:5px;margin:0;font-weight:400}.options input{width:auto}
-.camera{border:1px dashed #a9c7b4;border-radius:11px;padding:12px;margin-top:16px}
-.camera video,.camera img{width:100%;max-height:210px;object-fit:contain;border-radius:8px;background:#17251d;margin-top:8px}
-.camera-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:8px}
-.camera-actions button{flex:1;min-width:90px}
+.camera {
+  margin-top: 16px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: #fff;
+}
+
+.camera-menu {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.camera-menu button {
+  min-height: 52px;
+}
+
+.camera-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: #071a12;
+  color: white;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.camera-screen.hidden {
+  display: none;
+}
+
+.camera-top {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.camera-stage {
+  position: relative;
+  width: min(100%, 520px);
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border: 2px solid #55c88a;
+  border-radius: 5px;
+  background: #10251b;
+}
+
+.camera-stage video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.scan-frame {
+  position: absolute;
+  inset: 8%;
+  border: 2px solid #8de9ae;
+  pointer-events: none;
+}
+
+.scan-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 2px;
+  background: #8dffb4;
+  box-shadow: 0 0 12px #65ff9d, 0 0 25px #65ff9d;
+  animation: scanDown 3s linear infinite;
+}
+
+.scan-stars {
+  position: absolute;
+  left: 15%;
+  right: 15%;
+  top: 0;
+  height: 100%;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.scan-stars span {
+  position: absolute;
+  color: #b9ffd0;
+  animation: starFade 1.3s ease-out infinite;
+}
+
+.scan-stars span:nth-child(1) { left: 15%; top: 20%; }
+.scan-stars span:nth-child(2) { left: 75%; top: 42%; animation-delay: .4s; }
+.scan-stars span:nth-child(3) { left: 40%; top: 68%; animation-delay: .8s; }
+
+@keyframes scanDown {
+  from { top: 0; }
+  to { top: 100%; }
+}
+
+@keyframes starFade {
+  0% { opacity: 0; transform: scale(.5); }
+  50% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(.4); }
+}
+
+.capture-button {
+  width: 68px;
+  height: 68px;
+  border: 5px solid white;
+  border-radius: 50%;
+  background: #58bd83;
+  box-shadow: 0 0 0 4px #58bd8360;
+  cursor: pointer;
+}
+
+.camera-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  padding-bottom: 12px;
+}
+
+.crop-editor {
+  margin-top: 12px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.crop-editor img {
+  display: block;
+  max-width: 100%;
+}
+
+.crop-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+  flex-wrap: wrap;
+}
+
+.crop-actions button {
+  flex: 1;
+  min-width: 110px;
+}
+
+.crop-rotation {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.crop-rotation button {
+  flex: 1;
+}
+
+.camera-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+
+.camera-actions button {
+  flex: 1;
+  min-width: 90px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scan-line,
+  .scan-stars span {
+    animation: none;
+  }
+}
 .result-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
 .status{color:#6a7d71;font-size:12px}.result{background:#f5faf6;border:1px solid var(--line);border-radius:12px;padding:16px;margin:12px 0}
 .final{font-size:24px;color:var(--green);overflow-wrap:anywhere}
@@ -78,28 +266,67 @@ math-field{display:block;width:100%;min-height:76px;border:1px solid #cadbd0;bor
   <div class="options"><label><input id="lhopital" type="checkbox" checked> Permitir L'HÃ´pital</label></div>
  </div>
  <button class="primary" onclick="solve()">Resolver ejercicio</button>
- <div class="camera">
-  <b>ðŸ“· Capturar ejercicio</b>
-  <p class="note">Toma una foto o selecciona una imagen. El reconocimiento OCR puede confundir sÃ­mbolos; revisa la expresiÃ³n antes de resolver.</p>
-  <input id="file" type="file" accept="image/*">
-  <video id="video" class="hidden" autoplay playsinline></video>
+<div class="camera">
+  <b>Capturar ejercicio</b>
+  <p class="note">Fotografía un ejercicio o selecciona una imagen de tu dispositivo.</p>
+
+  <div class="camera-menu">
+    <button class="primary" onclick="startCamera()">📷 Abrir cámara</button>
+    <button class="secondary" onclick="document.getElementById('file').click()">📁 Elegir archivo</button>
+  </div>
+
+  <input id="file" type="file" accept="image/*" hidden>
+
+  <div id="cameraScreen" class="camera-screen hidden">
+    <div class="camera-top">
+      <b>CalculadoraMathPro</b>
+      <button class="secondary" onclick="closeCamera()">Cerrar</button>
+    </div>
+
+    <div class="camera-stage">
+      <video id="video" autoplay playsinline></video>
+      <div class="scan-frame">
+        <div class="scan-line"></div>
+        <div class="scan-stars">
+          <span>✦</span>
+          <span>✧</span>
+          <span>✦</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="camera-bottom">
+      <button class="capture-button" onclick="takePhoto()" aria-label="Tomar fotografía"></button>
+    </div>
+  </div>
+
   <canvas id="canvas" class="hidden"></canvas>
-  <img id="preview" class="hidden">
+
   <div id="cropEditor" class="crop-editor hidden">
-   <p class="note">Ajusta el recuadro para seleccionar únicamente el ejercicio.</p>
-   <img id="cropImage" alt="Imagen para recortar">
-   <div class="crop-actions">
-    <button class="primary" onclick="applyCrop()">Confirmar recorte</button>
-    <button class="secondary" onclick="cancelCrop()">Cancelar</button>
-   </div>
+    <p class="note">Ajusta el marco para seleccionar el ejercicio. Puedes rotar la fotografía.</p>
+    <img id="cropImage" alt="Imagen para recortar">
+
+    <div class="crop-rotation">
+      <button class="secondary" onclick="rotateImage(-90)">↶ Girar</button>
+      <button class="secondary" onclick="rotateImage(90)">Girar ↷</button>
+    </div>
+
+    <div class="crop-actions">
+      <button class="primary" onclick="applyCrop()">Confirmar</button>
+      <button class="secondary" onclick="cancelCrop()">Cancelar</button>
+    </div>
   </div>
+
+  <img id="preview" class="hidden" style="width:100%;max-height:220px;object-fit:contain;margin-top:12px">
+
   <div class="camera-actions">
-   <button class="secondary" onclick="startCamera()">Abrir cÃ¡mara</button>
-   <button class="secondary" onclick="takePhoto()">Tomar foto</button>
-   <button class="secondary" onclick="recognize()">Reconocer texto</button>
+    <button class="secondary" onclick="deletePhoto()">🗑 Borrar foto</button>
+    <button class="primary" onclick="recognize()">Reconocer texto</button>
   </div>
+
   <p id="ocrStatus" class="note"></p>
- </div>
+</div>
+  
  <p class="note">Puedes escribir en el editor o usar el teclado. Ejemplos: x^2+3x, sin(x)/x.</p>
 </section>
 <section class="panel">
@@ -141,127 +368,188 @@ function render(j){
 }
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 
+
 let cropper = null;
 let currentImageUrl = null;
 
-function stopCamera(){
- if(stream){
-  stream.getTracks().forEach(track=>track.stop());
-  stream=null;
- }
- const v=document.getElementById('video');
- v.pause();
- v.srcObject=null;
- v.classList.add('hidden');
+function stopCamera() {
+  if (stream) {
+    stream.getTracks().forEach(track => track.stop());
+    stream = null;
+  }
+
+  const video = document.getElementById('video');
+  video.pause();
+  video.srcObject = null;
 }
 
-function openCropEditor(src){
- const editor=document.getElementById('cropEditor');
- const image=document.getElementById('cropImage');
-
- if(cropper){
-  cropper.destroy();
-  cropper=null;
- }
- if(currentImageUrl && currentImageUrl.startsWith('blob:')){
-  URL.revokeObjectURL(currentImageUrl);
- }
- currentImageUrl=src;
- image.onload=()=>{
-  editor.classList.remove('hidden');
-  cropper=new Cropper(image,{
-   viewMode:1,
-   autoCropArea:0.85,
-   responsive:true,
-   background:false,
-   movable:true,
-   zoomable:true,
-   rotatable:false,
-   scalable:false
-  });
- };
- image.src=src;
-}
-
-document.getElementById('file').addEventListener('change',e=>{
- const f=e.target.files[0];
- if(f){
+function closeCamera() {
   stopCamera();
-  openCropEditor(URL.createObjectURL(f));
- }
+  document.getElementById('cameraScreen').classList.add('hidden');
+}
+
+async function startCamera() {
+  try {
+    stopCamera();
+
+    stream = await navigator.mediaDevices.getUserMedia({
+      audio: false,
+      video: { facingMode: { ideal: 'environment' } }
+    });
+
+    const video = document.getElementById('video');
+    video.srcObject = stream;
+
+    document.getElementById('cameraScreen').classList.remove('hidden');
+    await video.play();
+
+    document.getElementById('ocrStatus').textContent =
+      'Cámara activa. Encuadra tu ejercicio.';
+
+  } catch (error) {
+    document.getElementById('ocrStatus').textContent =
+      'No se pudo abrir la cámara. Comprueba los permisos y la conexión segura.';
+  }
+}
+
+function takePhoto() {
+  if (!stream) return;
+
+  const video = document.getElementById('video');
+  const canvas = document.getElementById('canvas');
+
+  if (!video.videoWidth || !video.videoHeight) {
+    document.getElementById('ocrStatus').textContent =
+      'Espera a que la cámara esté lista.';
+    return;
+  }
+
+  canvas.width = video.videoWidth;
+  canvas.height = video.videoHeight;
+  canvas.getContext('2d').drawImage(video, 0, 0);
+
+  const url = canvas.toDataURL('image/jpeg', 0.95);
+
+  closeCamera();
+  openCropEditor(url);
+}
+
+function openCropEditor(src) {
+  if (cropper) {
+    cropper.destroy();
+    cropper = null;
+  }
+
+  if (currentImageUrl?.startsWith('blob:')) {
+    URL.revokeObjectURL(currentImageUrl);
+  }
+
+  currentImageUrl = src;
+
+  const image = document.getElementById('cropImage');
+  const editor = document.getElementById('cropEditor');
+
+  image.onload = () => {
+    editor.classList.remove('hidden');
+
+    cropper = new Cropper(image, {
+      viewMode: 1,
+      autoCropArea: 0.85,
+      responsive: true,
+      background: false,
+      movable: false,
+      zoomable: false,
+      rotatable: true,
+      scalable: false,
+      cropBoxMovable: true,
+      cropBoxResizable: true,
+      dragMode: 'crop'
+    });
+  };
+
+  image.src = src;
+}
+
+document.getElementById('file').addEventListener('change', event => {
+  const file = event.target.files[0];
+
+  if (!file) return;
+
+  if (!file.type.startsWith('image/')) {
+    document.getElementById('ocrStatus').textContent =
+      'Selecciona un archivo de imagen.';
+    return;
+  }
+
+  closeCamera();
+  document.getElementById('preview').classList.add('hidden');
+
+  openCropEditor(URL.createObjectURL(file));
+  event.target.value = '';
 });
 
-async function startCamera(){
- try{
-  stopCamera();
-  stream=await navigator.mediaDevices.getUserMedia({
-   video:{facingMode:'environment'}
+function rotateImage(degrees) {
+  if (cropper) cropper.rotate(degrees);
+}
+
+function applyCrop() {
+  if (!cropper) return;
+
+  const canvas = cropper.getCroppedCanvas({
+    maxWidth: 2000,
+    maxHeight: 2000,
+    imageSmoothingEnabled: true,
+    imageSmoothingQuality: 'high'
   });
-  const v=document.getElementById('video');
-  v.srcObject=stream;
-  v.classList.remove('hidden');
-  document.getElementById('ocrStatus').textContent='Cámara activa.';
- }catch(e){
-  document.getElementById('ocrStatus').textContent='No se pudo abrir la cámara. Usa seleccionar imagen o permite el acceso.';
- }
-}
 
-function takePhoto(){
- if(!stream){
-  document.getElementById('ocrStatus').textContent='Primero abre la cámara.';
-  return;
- }
- const v=document.getElementById('video');
- const c=document.getElementById('canvas');
+  if (!canvas) return;
 
- if(!v.videoWidth || !v.videoHeight){
-  document.getElementById('ocrStatus').textContent='Espera a que la cámara esté lista.';
-  return;
- }
+  const preview = document.getElementById('preview');
+  preview.src = canvas.toDataURL('image/png');
+  preview.classList.remove('hidden');
 
- c.width=v.videoWidth;
- c.height=v.videoHeight;
- c.getContext('2d').drawImage(v,0,0);
- const url=c.toDataURL('image/png');
-
- stopCamera();
- openCropEditor(url);
- document.getElementById('ocrStatus').textContent='Cámara cerrada. Recorta el ejercicio y confirma.';
-}
-
-function applyCrop(){
- if(!cropper)return;
-
- const canvas=cropper.getCroppedCanvas({
-  maxWidth:2000,
-  maxHeight:2000,
-  imageSmoothingEnabled:true,
-  imageSmoothingQuality:'high'
- });
-
- if(!canvas){
-  document.getElementById('ocrStatus').textContent='No se pudo recortar la imagen.';
-  return;
- }
-
- const preview=document.getElementById('preview');
- preview.src=canvas.toDataURL('image/png');
- preview.classList.remove('hidden');
-
- cropper.destroy();
- cropper=null;
- document.getElementById('cropEditor').classList.add('hidden');
- document.getElementById('ocrStatus').textContent='Recorte listo. Pulsa Reconocer texto.';
-}
-
-function cancelCrop(){
- if(cropper){
   cropper.destroy();
-  cropper=null;
- }
- document.getElementById('cropEditor').classList.add('hidden');
- document.getElementById('ocrStatus').textContent='Recorte cancelado.';
+  cropper = null;
+
+  document.getElementById('cropEditor').classList.add('hidden');
+
+  document.getElementById('ocrStatus').textContent =
+    'Imagen preparada. Puedes reconocer el texto.';
 }
+
+function cancelCrop() {
+  if (cropper) {
+    cropper.destroy();
+    cropper = null;
+  }
+
+  document.getElementById('cropEditor').classList.add('hidden');
+  document.getElementById('ocrStatus').textContent = 'Recorte cancelado.';
+}
+
+function deletePhoto() {
+  if (cropper) {
+    cropper.destroy();
+    cropper = null;
+  }
+
+  if (currentImageUrl?.startsWith('blob:')) {
+    URL.revokeObjectURL(currentImageUrl);
+  }
+
+  currentImageUrl = null;
+
+  const preview = document.getElementById('preview');
+  preview.removeAttribute('src');
+  preview.classList.add('hidden');
+
+  document.getElementById('cropEditor').classList.add('hidden');
+  document.getElementById('file').value = '';
+
+  document.getElementById('ocrStatus').textContent =
+    'Fotografía eliminada.';
+}
+
 
 async function recognize(){
  const img=document.getElementById('preview');

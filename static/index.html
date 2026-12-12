@@ -1,7 +1,8 @@
-﻿<!doctype html>
+<!doctype html>
 <html lang="es">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#176b48"><link rel="manifest" href="/static/manifest.webmanifest">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.css">
 <title>CalculadoraMathPro | ESPE</title>
 <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/mathlive"></script>
@@ -39,6 +40,11 @@ math-field{display:block;width:100%;min-height:76px;border:1px solid #cadbd0;bor
 .step h3{font-size:14px;margin:0 0 6px;color:var(--dark)}.step p{margin:5px 0;line-height:1.5}.math{overflow-x:auto;padding:5px 0}
 .note{font-size:12px;color:#68796f;line-height:1.5}.hidden{display:none}
 @media(max-width:850px){main{grid-template-columns:1fr;margin:14px auto;padding:0 12px;gap:12px}header{padding:12px 14px;gap:10px}.logo{width:min(250px,44vw)}.panel{padding:15px}.brand h1{font-size:19px}.keypad{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}.keypad button{min-height:42px;font-size:14px}math-field{font-size:21px}}\n@media(max-width:520px){header{flex-direction:column;align-items:flex-start}.logo{width:min(300px,82vw)}.brand h1{font-size:18px}}
+
+.crop-editor{margin-top:12px;padding:10px;border:1px solid var(--line);border-radius:10px}
+.crop-editor img{display:block;max-width:100%;max-height:420px}
+.crop-actions{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.crop-actions button{flex:1;min-width:110px}
 </style>
 </head>
 <body>
@@ -79,6 +85,14 @@ math-field{display:block;width:100%;min-height:76px;border:1px solid #cadbd0;bor
   <video id="video" class="hidden" autoplay playsinline></video>
   <canvas id="canvas" class="hidden"></canvas>
   <img id="preview" class="hidden">
+  <div id="cropEditor" class="crop-editor hidden">
+   <p class="note">Ajusta el recuadro para seleccionar únicamente el ejercicio.</p>
+   <img id="cropImage" alt="Imagen para recortar">
+   <div class="crop-actions">
+    <button class="primary" onclick="applyCrop()">Confirmar recorte</button>
+    <button class="secondary" onclick="cancelCrop()">Cancelar</button>
+   </div>
+  </div>
   <div class="camera-actions">
    <button class="secondary" onclick="startCamera()">Abrir cÃ¡mara</button>
    <button class="secondary" onclick="takePhoto()">Tomar foto</button>
@@ -93,6 +107,7 @@ math-field{display:block;width:100%;min-height:76px;border:1px solid #cadbd0;bor
  <div id="output"><div class="result"><p>Selecciona LÃ­mites o Derivadas, introduce una expresiÃ³n y pulsa Resolver ejercicio.</p></div></div>
 </section>
 </main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.js"></script>
 <script>
 let topic='derivative', stream=null;
 const mf=document.getElementById('expr');
@@ -125,10 +140,148 @@ function render(j){
  if(window.MathJax)MathJax.typesetPromise();
 }
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-document.getElementById('file').addEventListener('change',e=>{const f=e.target.files[0];if(f){document.getElementById('preview').src=URL.createObjectURL(f);document.getElementById('preview').classList.remove('hidden')}});
-async function startCamera(){try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});const v=document.getElementById('video');v.srcObject=stream;v.classList.remove('hidden');document.getElementById('ocrStatus').textContent='CÃ¡mara activa.'}catch(e){document.getElementById('ocrStatus').textContent='No se pudo abrir la cÃ¡mara. Usa seleccionar imagen o permite el acceso.'}}
-function takePhoto(){if(!stream){document.getElementById('ocrStatus').textContent='Primero abre la cÃ¡mara.';return}const v=document.getElementById('video'),c=document.getElementById('canvas');c.width=v.videoWidth;c.height=v.videoHeight;c.getContext('2d').drawImage(v,0,0);const url=c.toDataURL('image/png');document.getElementById('preview').src=url;document.getElementById('preview').classList.remove('hidden');document.getElementById('ocrStatus').textContent='Foto capturada. Pulsa Reconocer texto.'}
-async function recognize(){const img=document.getElementById('preview');if(!img.src){document.getElementById('ocrStatus').textContent='Primero toma o selecciona una foto.';return}document.getElementById('ocrStatus').textContent='Reconociendo textoâ€¦';try{const r=await Tesseract.recognize(img.src,'eng');let text=r.data.text.replace(/\s+/g,' ').trim();text=text.replace(/[Ã—]/g,'*').replace(/[âˆ’]/g,'-');mf.setValue(text);document.getElementById('ocrStatus').textContent='Texto reconocido. Revisa la expresiÃ³n en el editor; OCR general no interpreta siempre bien notaciÃ³n matemÃ¡tica.'}catch(e){document.getElementById('ocrStatus').textContent='No se pudo reconocer la imagen.'}}
+
+let cropper = null;
+let currentImageUrl = null;
+
+function stopCamera(){
+ if(stream){
+  stream.getTracks().forEach(track=>track.stop());
+  stream=null;
+ }
+ const v=document.getElementById('video');
+ v.pause();
+ v.srcObject=null;
+ v.classList.add('hidden');
+}
+
+function openCropEditor(src){
+ const editor=document.getElementById('cropEditor');
+ const image=document.getElementById('cropImage');
+
+ if(cropper){
+  cropper.destroy();
+  cropper=null;
+ }
+ if(currentImageUrl && currentImageUrl.startsWith('blob:')){
+  URL.revokeObjectURL(currentImageUrl);
+ }
+ currentImageUrl=src;
+ image.onload=()=>{
+  editor.classList.remove('hidden');
+  cropper=new Cropper(image,{
+   viewMode:1,
+   autoCropArea:0.85,
+   responsive:true,
+   background:false,
+   movable:true,
+   zoomable:true,
+   rotatable:false,
+   scalable:false
+  });
+ };
+ image.src=src;
+}
+
+document.getElementById('file').addEventListener('change',e=>{
+ const f=e.target.files[0];
+ if(f){
+  stopCamera();
+  openCropEditor(URL.createObjectURL(f));
+ }
+});
+
+async function startCamera(){
+ try{
+  stopCamera();
+  stream=await navigator.mediaDevices.getUserMedia({
+   video:{facingMode:'environment'}
+  });
+  const v=document.getElementById('video');
+  v.srcObject=stream;
+  v.classList.remove('hidden');
+  document.getElementById('ocrStatus').textContent='Cámara activa.';
+ }catch(e){
+  document.getElementById('ocrStatus').textContent='No se pudo abrir la cámara. Usa seleccionar imagen o permite el acceso.';
+ }
+}
+
+function takePhoto(){
+ if(!stream){
+  document.getElementById('ocrStatus').textContent='Primero abre la cámara.';
+  return;
+ }
+ const v=document.getElementById('video');
+ const c=document.getElementById('canvas');
+
+ if(!v.videoWidth || !v.videoHeight){
+  document.getElementById('ocrStatus').textContent='Espera a que la cámara esté lista.';
+  return;
+ }
+
+ c.width=v.videoWidth;
+ c.height=v.videoHeight;
+ c.getContext('2d').drawImage(v,0,0);
+ const url=c.toDataURL('image/png');
+
+ stopCamera();
+ openCropEditor(url);
+ document.getElementById('ocrStatus').textContent='Cámara cerrada. Recorta el ejercicio y confirma.';
+}
+
+function applyCrop(){
+ if(!cropper)return;
+
+ const canvas=cropper.getCroppedCanvas({
+  maxWidth:2000,
+  maxHeight:2000,
+  imageSmoothingEnabled:true,
+  imageSmoothingQuality:'high'
+ });
+
+ if(!canvas){
+  document.getElementById('ocrStatus').textContent='No se pudo recortar la imagen.';
+  return;
+ }
+
+ const preview=document.getElementById('preview');
+ preview.src=canvas.toDataURL('image/png');
+ preview.classList.remove('hidden');
+
+ cropper.destroy();
+ cropper=null;
+ document.getElementById('cropEditor').classList.add('hidden');
+ document.getElementById('ocrStatus').textContent='Recorte listo. Pulsa Reconocer texto.';
+}
+
+function cancelCrop(){
+ if(cropper){
+  cropper.destroy();
+  cropper=null;
+ }
+ document.getElementById('cropEditor').classList.add('hidden');
+ document.getElementById('ocrStatus').textContent='Recorte cancelado.';
+}
+
+async function recognize(){
+ const img=document.getElementById('preview');
+ if(!img.src){
+  document.getElementById('ocrStatus').textContent='Primero toma o selecciona una imagen y confirma el recorte.';
+  return;
+ }
+
+ document.getElementById('ocrStatus').textContent='Reconociendo texto...';
+ try{
+  const r=await Tesseract.recognize(img.src,'eng');
+  let text=r.data.text.replace(/\s+/g,' ').trim();
+  text=text.replace(/[Ã—]/g,'*').replace(/[âˆ’]/g,'-');
+  mf.setValue(text);
+  document.getElementById('ocrStatus').textContent='Texto reconocido. Revisa la expresión en el editor; el OCR puede confundir símbolos matemáticos.';
+ }catch(e){
+  document.getElementById('ocrStatus').textContent='No se pudo reconocer la imagen.';
+ }
+}
+
 if ('serviceWorker' in navigator) { window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(()=>{})); }
 </script>
 </body></html>

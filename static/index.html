@@ -434,6 +434,7 @@ function takePhoto() {
   openCropEditor(url);
 }
 
+
 function openCropEditor(src) {
   if (cropper) {
     cropper.destroy();
@@ -453,25 +454,28 @@ function openCropEditor(src) {
     editor.classList.remove('hidden');
 
     cropper = new Cropper(image, {
-  viewMode: 1,
-  autoCropArea: 0.80,
-  responsive: true,
-  background: false,
+      viewMode: 1,
+      autoCropArea: 0.80,
+      responsive: true,
+      background: false,
+      movable: true,
+      zoomable: false,
+      zoomOnTouch: false,
+      zoomOnWheel: false,
+      rotatable: true,
+      scalable: false,
+      cropBoxMovable: true,
+      cropBoxResizable: true,
+      dragMode: 'move',
+      toggleDragModeOnDblclick: false
+    });
+  };
 
-  movable: true,
-  zoomable: false,
-  zoomOnTouch: false,
-  zoomOnWheel: false,
+  image.onerror = () => {
+    document.getElementById('ocrStatus').textContent =
+      'No se pudo cargar la fotografía.';
+  };
 
-  rotatable: true,
-  scalable: false,
-
-  cropBoxMovable: true,
-  cropBoxResizable: true,
-
-  dragMode: 'move',
-  toggleDragModeOnDblclick: false
-});
   image.src = src;
 }
 

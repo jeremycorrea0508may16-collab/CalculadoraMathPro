@@ -1,0 +1,12 @@
+{
+  "name": "CalculadoraMathPro",
+  "short_name": "MathPro",
+  "description": "Calculadora web de límites y derivadas.",
+  "lang": "es",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f3f7f4",
+  "theme_color": "#176b48",
+  "icons": []
+}

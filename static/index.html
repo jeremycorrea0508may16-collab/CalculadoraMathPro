@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#176b48"><link rel="manifest" href="/static/manifest.webmanifest">
+<title>CalculadoraMathPro | ESPE</title>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathlive"></script>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+<style>
+:root{--green:#176b48;--dark:#104b35;--pale:#eaf4ee;--bg:#f3f7f4;--ink:#23352c;--line:#dce8df}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px "Segoe UI",Arial,sans-serif}
+header{background:white;border-bottom:1px solid var(--line);padding:15px 4vw;display:flex;align-items:center;gap:14px}
+.logo{display:block;width:min(340px,48vw);height:auto;object-fit:contain;flex:0 1 auto}
+.brand h1{font-size:22px;color:var(--green);margin:0}.brand p{margin:3px 0 0;color:#718078;font-size:12px}
+main{max-width:1240px;margin:25px auto;padding:0 18px;display:grid;grid-template-columns:390px 1fr;gap:18px}
+.panel{background:white;border:1px solid var(--line);border-radius:16px;padding:20px;box-shadow:0 5px 18px #163d2810}
+h2{font-size:17px;color:var(--dark);margin:0 0 15px}
+.tabs{display:flex;background:var(--pale);padding:4px;border-radius:10px;margin-bottom:18px}
+.tabs button{flex:1;border:0;background:transparent;padding:10px;border-radius:8px;font-weight:650;color:var(--green);cursor:pointer}
+.tabs button.active{background:var(--green);color:white}
+label{display:block;font-size:13px;font-weight:650;margin:13px 0 6px}
+input,select{width:100%;border:1px solid #cadbd0;border-radius:9px;padding:11px;background:#fcfdfc;color:var(--ink);font:inherit}
+math-field{display:block;width:100%;min-height:76px;border:1px solid #cadbd0;border-radius:10px;padding:12px;font-size:24px;background:#fcfdfc}
+.keypad{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;margin-top:10px}
+.keypad button,.secondary{background:#f1f7f3;border:1px solid #d7e7dc;color:var(--green);border-radius:8px;padding:10px 4px;cursor:pointer;font-weight:650}
+.keypad button:hover,.secondary:hover{background:#e2f0e7}
+.primary{width:100%;margin-top:16px;background:var(--green);color:white;border:0;border-radius:10px;padding:13px;font-weight:700;cursor:pointer}
+.primary:hover{background:var(--dark)}
+.options{display:flex;gap:12px;flex-wrap:wrap;margin-top:10px;font-size:13px}
+.options label{display:flex;align-items:center;gap:5px;margin:0;font-weight:400}.options input{width:auto}
+.camera{border:1px dashed #a9c7b4;border-radius:11px;padding:12px;margin-top:16px}
+.camera video,.camera img{width:100%;max-height:210px;object-fit:contain;border-radius:8px;background:#17251d;margin-top:8px}
+.camera-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:8px}
+.camera-actions button{flex:1;min-width:90px}
+.result-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.status{color:#6a7d71;font-size:12px}.result{background:#f5faf6;border:1px solid var(--line);border-radius:12px;padding:16px;margin:12px 0}
+.final{font-size:24px;color:var(--green);overflow-wrap:anywhere}
+.step{border-left:3px solid #65a780;background:#f8fbf9;padding:13px 15px;margin:10px 0;border-radius:0 9px 9px 0}
+.step h3{font-size:14px;margin:0 0 6px;color:var(--dark)}.step p{margin:5px 0;line-height:1.5}.math{overflow-x:auto;padding:5px 0}
+.note{font-size:12px;color:#68796f;line-height:1.5}.hidden{display:none}
+@media(max-width:850px){main{grid-template-columns:1fr;margin:14px auto;padding:0 12px;gap:12px}header{padding:12px 14px;gap:10px}.logo{width:min(250px,44vw)}.panel{padding:15px}.brand h1{font-size:19px}.keypad{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}.keypad button{min-height:42px;font-size:14px}math-field{font-size:21px}}\n@media(max-width:520px){header{flex-direction:column;align-items:flex-start}.logo{width:min(300px,82vw)}.brand h1{font-size:18px}}
+</style>
+</head>
+<body>
+<header>
+  <img class="logo" src="/static/assets/logo_espe.png" alt="Logotipo oficial de la Universidad de las Fuerzas Armadas ESPE">
+  <div class="brand"><h1>CalculadoraMathPro</h1><p>Herramienta de límites y derivadas · ESPE</p></div>
+</header>
+<main>
+<section class="panel">
+ <h2>Introduce tu ejercicio</h2>
+ <div class="tabs">
+  <button id="tabD" class="active" onclick="setTopic('derivative')">Derivadas</button>
+  <button id="tabL" onclick="setTopic('limit')">Límites</button>
+ </div>
+ <label>Expresión matemática</label>
+ <math-field id="expr" virtual-keyboard-mode="onfocus" smart-mode></math-field>
+ <div class="keypad" id="keys">
+  <button onclick="insert('7')">7</button><button onclick="insert('8')">8</button><button onclick="insert('9')">9</button><button onclick="insert('+')">+</button><button onclick="insert('-')">−</button>
+  <button onclick="insert('4')">4</button><button onclick="insert('5')">5</button><button onclick="insert('6')">6</button><button onclick="insert('*')">×</button><button onclick="insert('/')">÷</button>
+  <button onclick="insert('1')">1</button><button onclick="insert('2')">2</button><button onclick="insert('3')">3</button><button onclick="insert('^2')">x²</button><button onclick="insert('^')">xⁿ</button>
+  <button onclick="insert('0')">0</button><button onclick="insert('.')">.</button><button onclick="insert('x')">x</button><button onclick="insert('(')">(</button><button onclick="insert(')')">)</button>
+  <button onclick="insert('\\sqrt{#0}')">√</button><button onclick="insert('\\frac{#0}{#1}')">a/b</button><button onclick="insert('\\sin(#0)')">sin</button><button onclick="insert('\\cos(#0)')">cos</button><button onclick="insert('\\tan(#0)')">tan</button>
+  <button onclick="insert('\\ln(#0)')">ln</button><button onclick="insert('\\log(#0)')">log</button><button onclick="insert('\\pi')">π</button><button onclick="insert('e')">e</button><button onclick="clearExpr()">AC</button>
+ </div>
+ <div id="derivOpts">
+  <label>Orden de derivación</label><select id="order"><option value="1">Primera derivada</option><option value="2">Segunda derivada</option><option value="3">Tercera derivada</option><option value="4">Cuarta derivada</option><option value="5">Quinta derivada</option></select>
+ </div>
+ <div id="limitOpts" class="hidden">
+  <label>El límite cuando x tiende a</label><input id="point" value="0" placeholder="Ej. 0, 2, oo, -oo">
+  <label>Dirección</label><select id="side"><option value="+-">Ambos lados</option><option value="+">Por la derecha</option><option value="-">Por la izquierda</option></select>
+  <div class="options"><label><input id="lhopital" type="checkbox" checked> Permitir L'Hôpital</label></div>
+ </div>
+ <button class="primary" onclick="solve()">Resolver ejercicio</button>
+ <div class="camera">
+  <b>📷 Capturar ejercicio</b>
+  <p class="note">Toma una foto o selecciona una imagen. El reconocimiento OCR puede confundir símbolos; revisa la expresión antes de resolver.</p>
+  <input id="file" type="file" accept="image/*" capture="environment">
+  <video id="video" class="hidden" autoplay playsinline></video>
+  <canvas id="canvas" class="hidden"></canvas>
+  <img id="preview" class="hidden">
+  <div class="camera-actions">
+   <button class="secondary" onclick="startCamera()">Abrir cámara</button>
+   <button class="secondary" onclick="takePhoto()">Tomar foto</button>
+   <button class="secondary" onclick="recognize()">Reconocer texto</button>
+  </div>
+  <p id="ocrStatus" class="note"></p>
+ </div>
+ <p class="note">Puedes escribir en el editor o usar el teclado. Ejemplos: x^2+3x, sin(x)/x.</p>
+</section>
+<section class="panel">
+ <div class="result-head"><h2>Procedimiento y resultado</h2><span class="status" id="status">Esperando un ejercicio</span></div>
+ <div id="output"><div class="result"><p>Selecciona Límites o Derivadas, introduce una expresión y pulsa Resolver ejercicio.</p></div></div>
+</section>
+</main>
+<script>
+let topic='derivative', stream=null;
+const mf=document.getElementById('expr');
+function setTopic(t){topic=t;document.getElementById('tabD').classList.toggle('active',t==='derivative');document.getElementById('tabL').classList.toggle('active',t==='limit');document.getElementById('derivOpts').classList.toggle('hidden',t!=='derivative');document.getElementById('limitOpts').classList.toggle('hidden',t!=='limit');}
+function insert(s){mf.insert(s)}
+function clearExpr(){mf.setValue('')}
+function latexToPlain(input){
+ const s=String(input||'').replace(/\\left|\\right/g,'').replace(/\\[,;!]/g,' ').replace(/\\cdot|\\times/g,'*').replace(/\\div/g,'/').replace(/\\pi/g,'pi').replace(/\\ln/g,'ln').replace(/\\(sin|cos|tan|log|exp)/g,'$1').replace(/[−]/g,'-').replace(/[×]/g,'*').replace(/[÷]/g,'/');
+ let i=0;
+ function group(){while(i<s.length&&/\s/.test(s[i]))i++;if(s[i]==='{'){i++;const v=sequence('}');if(s[i]==='}')i++;return '('+v+')'}return atom()}
+ function atom(){while(i<s.length&&/\s/.test(s[i]))i++;if(i>=s.length)return '';if(s[i]==='{')return group();if(s[i]==='\\'){i++;let start=i;while(i<s.length&&/[a-zA-Z]/.test(s[i]))i++;const cmd=s.slice(start,i);if(cmd==='frac'){const a=group(),b=group();return '(('+a+')/('+b+'))'}if(cmd==='sqrt')return 'sqrt('+group()+')';if(cmd==='pi')return 'pi';if(['sin','cos','tan','ln','log','exp'].includes(cmd))return cmd;if(cmd==='cdot'||cmd==='times')return '*';return cmd}if(/[0-9a-zA-Z.]/.test(s[i])){let start=i++;while(i<s.length&&/[0-9a-zA-Z.]/.test(s[i]))i++;return s.slice(start,i)}const c=s[i++];return c==='('?'(':c===')'?')':c}
+ function sequence(stop){let out='';while(i<s.length&&s[i]!==stop){if(/\s/.test(s[i])){i++;continue}if(s[i]==='^'){i++;out+='**'+group();continue}if(s[i]==='_'){i++;group();continue}out+=atom()}return out}
+ i=0;return sequence('');
+}
+async function solve(){
+ const expr=latexToPlain(mf.value); if(!expr){alert('Escribe una expresión primero.');return}
+ const data=new FormData();data.append('topic',topic);data.append('expression',expr);
+ data.append('order',document.getElementById('order').value);
+ data.append('point',document.getElementById('point').value);
+ data.append('side',document.getElementById('side').value);
+ data.append('lhopital',document.getElementById('lhopital').checked?'true':'false');
+ document.getElementById('status').textContent='Resolviendo…';
+ try{const res=await fetch('/api/solve',{method:'POST',body:data});const j=await res.json();if(!j.ok)throw Error(j.error);render(j);document.getElementById('status').textContent='Cálculo completado'}
+ catch(e){document.getElementById('output').innerHTML='<div class="result"><b>No se pudo resolver</b><p>'+esc(e.message)+'</p></div>';document.getElementById('status').textContent='Revisar expresión'}
+}
+function render(j){
+ let h='<div class="result"><div class="note">'+esc(j.topic)+' · Método: '+esc(j.method)+'</div><div class="final">\\('+j.result+'\\)</div></div>';
+ j.steps.forEach(s=>{h+='<div class="step"><h3>'+esc(s.title)+'</h3><p>'+esc(s.explanation)+'</p>'+(s.expression?'<div class="math">\\['+s.expression+'\\]</div>':'')+'</div>'});
+ if(j.note)h+='<p class="note">'+esc(j.note)+'</p>';document.getElementById('output').innerHTML=h;
+ if(window.MathJax)MathJax.typesetPromise();
+}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+document.getElementById('file').addEventListener('change',e=>{const f=e.target.files[0];if(f){document.getElementById('preview').src=URL.createObjectURL(f);document.getElementById('preview').classList.remove('hidden')}});
+async function startCamera(){try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});const v=document.getElementById('video');v.srcObject=stream;v.classList.remove('hidden');document.getElementById('ocrStatus').textContent='Cámara activa.'}catch(e){document.getElementById('ocrStatus').textContent='No se pudo abrir la cámara. Usa seleccionar imagen o permite el acceso.'}}
+function takePhoto(){if(!stream){document.getElementById('ocrStatus').textContent='Primero abre la cámara.';return}const v=document.getElementById('video'),c=document.getElementById('canvas');c.width=v.videoWidth;c.height=v.videoHeight;c.getContext('2d').drawImage(v,0,0);const url=c.toDataURL('image/png');document.getElementById('preview').src=url;document.getElementById('preview').classList.remove('hidden');document.getElementById('ocrStatus').textContent='Foto capturada. Pulsa Reconocer texto.'}
+async function recognize(){const img=document.getElementById('preview');if(!img.src){document.getElementById('ocrStatus').textContent='Primero toma o selecciona una foto.';return}document.getElementById('ocrStatus').textContent='Reconociendo texto…';try{const r=await Tesseract.recognize(img.src,'eng');let text=r.data.text.replace(/\s+/g,' ').trim();text=text.replace(/[×]/g,'*').replace(/[−]/g,'-');mf.setValue(text);document.getElementById('ocrStatus').textContent='Texto reconocido. Revisa la expresión en el editor; OCR general no interpreta siempre bien notación matemática.'}catch(e){document.getElementById('ocrStatus').textContent='No se pudo reconocer la imagen.'}}
+if ('serviceWorker' in navigator) { window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(()=>{})); }
+</script>
+</body></html>

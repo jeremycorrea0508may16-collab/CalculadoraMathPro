@@ -233,82 +233,6 @@ math-field{
 .crop-editor img{display:block;max-width:100%;max-height:420px}
 .crop-actions{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
 .crop-actions button{flex:1;min-width:110px}
-/* Ajuste de los cuatro botones de captura */
-.camera-menu,
-.camera-actions {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-}
-
-.camera-menu button,
-.camera-actions button {
-  width: 100%;
-  min-width: 0;
-  height: 52px;
-  min-height: 52px;
-  margin: 0;
-}
-
-/* Todos verdes excepto Borrar foto */
-.camera-menu .primary,
-.camera-menu .secondary,
-.camera-actions .primary {
-  background: var(--green);
-  color: white;
-  border: 1px solid var(--green);
-  border-radius: 8px;
-}
-
-.camera-menu .primary:hover,
-.camera-menu .secondary:hover,
-.camera-actions .primary:hover {
-  background: var(--dark);
-}
-
-/* Borrar foto conserva su estilo original */
-/* Recuadros de captura */
-.capture-tiles {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 10px;
-  margin-top: 14px;
-}
-
-.capture-tile {
-  width: 100%;
-  height: 95px;
-  margin: 0;
-  border: 1px solid var(--green);
-  border-radius: 12px;
-  background: var(--green);
-  color: white;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  font-weight: 650;
-  cursor: pointer;
-}
-
-.tile-icon {
-  font-size: 26px;
-}
-
-.capture-tile:hover {
-  background: var(--dark);
-}
-
-.capture-tile.capture-delete {
-  background: #f1f7f3;
-  color: var(--green);
-  border-color: #d7e7dc;
-}
-
-.capture-tile.capture-delete:hover {
-  background: #e2f0e7;
-}
 </style>
 </head>
 <body>
@@ -395,19 +319,12 @@ math-field{
 
   <img id="preview" class="hidden" style="width:100%;max-height:220px;object-fit:contain;margin-top:12px">
 
-  <div class="camera-actions capture-tiles">
-  <button class="capture-tile capture-delete" onclick="deletePhoto()">
-    <span class="tile-icon">🗑</span>
-    <span>Borrar foto</span>
-  </button>
+  <div class="camera-actions">
+    <button class="secondary" onclick="deletePhoto()">🗑 Borrar foto</button>
+    <button class="primary" onclick="recognize()">Reconocer texto</button>
+  </div>
 
-  <button class="capture-tile" onclick="recognize()">
-    <span class="tile-icon">▤</span>
-    <span>Reconocer texto</span>
-  </button>
-</div>
-
-<p id="ocrStatus" class="note"></p>
+  <p id="ocrStatus" class="note"></p>
 </div>
   
  <p class="note">Puedes escribir en el editor o usar el teclado. Ejemplos: x^2+3x, sin(x)/x.</p>

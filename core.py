@@ -58,6 +58,160 @@ def latex(expr):
 def fmt(expr):
     return str(sp.simplify(expr))
 
+def _differentiate_with_steps(expr):
+    steps = []
+
+    def derive(node):
+        node = sp.sympify(node)
+
+        if not node.has(x):
+            return sp.S.Zero
+
+        if node == x:
+            steps.append(Step(
+                "Derivada de la variable",
+                "La derivada de x respecto a x es 1.",
+                latex(sp.Eq(sp.Derivative(x, x), 1))
+            ))
+            return sp.S.One
+
+        # Regla de la suma y resta
+        if isinstance(node, sp.Add):
+            derivatives = []
+
+            for term in node.args:
+                dterm = derive(term)
+                derivatives.append(dterm)
+
+                steps.append(Step(
+                    "Derivar un término",
+                    f"Se deriva el término {sp.sstr(term)} y se obtiene {sp.sstr(dterm)}.",
+                    latex(sp.Eq(sp.Derivative(term, x), dterm))
+                ))
+
+            result = sp.Add(*derivatives)
+
+            steps.append(Step(
+                "Aplicar la regla de la suma",
+                "Se suman las derivadas de todos los términos.",
+                latex(sp.Eq(sp.Derivative(node, x), result))
+            ))
+            return result
+
+        # Regla del cociente
+        numerator, denominator = sp.fraction(node, exact=True)
+
+        if denominator != 1 and denominator.has(x):
+            du = derive(numerator)
+            dv = derive(denominator)
+
+            result = sp.simplify(
+                (du * denominator - numerator * dv) / denominator**2
+            )
+
+            steps.append(Step(
+                "Aplicar la regla del cociente",
+                "Se identifican numerador y denominador. Se deriva cada uno y se aplica (u'v - uv') / v².",
+                latex(sp.Eq(
+                    sp.Derivative(node, x),
+                    (du * denominator - numerator * dv) / denominator**2
+                ))
+            ))
+            return result
+
+        # Regla del producto
+        if isinstance(node, sp.Mul):
+            factors = list(node.as_ordered_factors())
+
+            if len(factors) >= 2:
+                u = factors[0]
+                v = sp.Mul(*factors[1:])
+
+                du = derive(u)
+                dv = derive(v)
+
+                result = sp.simplify(du * v + u * dv)
+
+                steps.append(Step(
+                    "Aplicar la regla del producto",
+                    "Se deriva el primer factor y se multiplica por el segundo; después se suma el primer factor por la derivada del segundo.",
+                    latex(sp.Eq(
+                        sp.Derivative(node, x),
+                        du * v + u * dv
+                    ))
+                ))
+                return result
+
+        # Regla de la potencia y potencia compuesta
+        if isinstance(node, sp.Pow):
+            base, exponent = node.as_base_exp()
+            du = derive(base)
+
+            if not exponent.has(x):
+                result = sp.simplify(
+                    exponent * base**(exponent - 1) * du
+                )
+
+                steps.append(Step(
+                    "Aplicar la regla de la potencia",
+                    f"El exponente es {sp.sstr(exponent)}. Se multiplica por la base elevada a una unidad menos de su exponente y por la derivada de la base.",
+                    latex(sp.Eq(
+                        sp.Derivative(node, x),
+                        exponent * base**(exponent - 1) * du
+                    ))
+                ))
+                return result
+
+            dv = derive(exponent)
+            result = sp.simplify(
+                node * (dv * sp.log(base) + exponent * du / base)
+            )
+
+            steps.append(Step(
+                "Derivar una potencia con exponente variable",
+                "Se aplica la derivación logarítmica porque tanto la base como el exponente pueden depender de x.",
+                latex(sp.Eq(
+                    sp.Derivative(node, x),
+                    node * (dv * sp.log(base) + exponent * du / base)
+                ))
+            ))
+            return result
+
+        # Regla de la cadena para funciones
+        if node.is_Function:
+            inner = node.args[0]
+            inner_derivative = derive(inner)
+
+            t = sp.Symbol("_t", real=True)
+            outer_derivative = sp.diff(node.func(t), t).subs(t, inner)
+
+            result = sp.simplify(
+                outer_derivative * inner_derivative
+            )
+
+            steps.append(Step(
+                "Aplicar la regla de la cadena",
+                f"Se deriva la función exterior {sp.sstr(node.func(t))} conservando su argumento. Después se multiplica por la derivada del argumento {sp.sstr(inner)}.",
+                latex(sp.Eq(
+                    sp.Derivative(node, x),
+                    outer_derivative * inner_derivative
+                ))
+            ))
+            return result
+
+        # Último recurso para expresiones no clasificadas
+        result = sp.diff(node, x)
+
+        steps.append(Step(
+            "Derivación de expresión",
+            "Se deriva la expresión mediante SymPy porque no se identificó una regla específica.",
+            latex(sp.Eq(sp.Derivative(node, x), result))
+        ))
+
+        return result
+
+    result = sp.simplify(derive(expr))
+    return result, steps
 def _detected_derivative_rules(expr):
     """Detecta las reglas presentes en la expresión para explicar el cálculo."""
     rules = []
@@ -134,41 +288,68 @@ def _detected_derivative_rules(expr):
 
 def derivative(raw: str, order: int = 1) -> Solution:
     f = parse_expr(raw)
+
     if not 1 <= int(order) <= 10:
         raise ValueError("El orden debe estar entre 1 y 10.")
 
     implicit = y in f.free_symbols
-    steps = [Step("1. Identificar la función", "La relación que se va a derivar es:",
-                  latex(sp.Eq(f, 0) if implicit else sp.Eq(sp.Function("f")(x), f)))]
+
+    steps = [Step(
+        "1. Identificar la función",
+        "La relación que se va a derivar es:",
+        latex(sp.Eq(f, 0) if implicit else sp.Eq(sp.Function("f")(x), f))
+    )]
 
     if implicit:
-        steps.append(Step("2. Derivación implícita", "Se considera y como una función dependiente de x. Se deriva ambos lados respecto de x y se despeja la derivada de y.",
-                          r"\frac{dy}{dx}=-\frac{F_x}{F_y}"))
+        steps.append(Step(
+            "2. Derivación implícita",
+            "Se considera y como una función dependiente de x. Se deriva ambos lados respecto de x y se despeja la derivada de y.",
+            r"\frac{dy}{dx}=-\frac{F_x}{F_y}"
+        ))
+
         current = sp.idiff(f, y, x, int(order))
-        steps.append(Step("3. Aplicar las reglas de derivación", "Se aplican las reglas de potencia, suma, producto y cadena a los términos que contienen x e y.", latex(current)))
-            
-        steps.append(Step("Resultado final", f"Derivada implícita de orden {order}.", latex(current)))
-        return Solution("Derivadas", raw, latex(current), steps,
-                        f"Derivación implícita de orden {order}",
-                        "Se interpreta la expresión ingresada como una relación igualada a cero, F(x,y)=0.")
+
+        steps.append(Step(
+            "3. Aplicar las reglas de derivación",
+            "Se obtiene la derivada implícita de la relación.",
+            latex(current)
+        ))
+
+        steps.append(Step(
+            "Resultado final",
+            f"Derivada implícita de orden {order}.",
+            latex(current)
+        ))
+
+        return Solution(
+            "Derivadas", raw, latex(current), steps,
+            f"Derivación implícita de orden {order}",
+            "Se interpreta la expresión ingresada como una relación igualada a cero, F(x,y)=0."
+        )
 
     current = f
+
     for n in range(1, int(order) + 1):
-        rules = _detected_derivative_rules(current)
-        if n == 1:
-            for title, explanation, formula in rules:
-                steps.append(Step(f"{len(steps)+1}. {title}", explanation, formula))
-        raw_next = sp.diff(current, x)
-        nxt = sp.simplify(raw_next)
-        if nxt != raw_next:
-            steps.append(Step(f"{len(steps)+1}. Simplificación algebraica", "Se simplifica la expresión obtenida sin cambiar su valor en el dominio correspondiente.", latex(nxt)))
-        steps.append(Step(f"{len(steps)+1}. Derivada de orden {n}",
-                          "Se deriva la expresión respecto de x aplicando las reglas identificadas.",
-                          latex(sp.Eq(sp.Derivative(sp.Function("f")(x), (x, n)), nxt))))
+        nxt, derivation_steps = _differentiate_with_steps(current)
+
+        for detail in derivation_steps:
+            steps.append(Step(
+                f"{len(steps)+1}. {detail.title}",
+                detail.explanation,
+                detail.expression
+            ))
+
+        steps.append(Step(
+            f"Derivada de orden {n}",
+            "Resultado obtenido después de desarrollar las reglas de derivación.",
+            latex(nxt)
+        ))
+
         current = nxt
 
-            # Analizar dominio y rango de cada derivada calculada.
+    # Analizar dominio y rango de cada derivada calculada.
     derivada_n = f
+
     for n in range(1, int(order) + 1):
         derivada_n = sp.simplify(sp.diff(derivada_n, x))
         expresion = sp.sstr(derivada_n)
@@ -184,11 +365,24 @@ def derivative(raw: str, order: int = 1) -> Solution:
             ran = "No se pudo determinar simbólicamente."
 
         steps.append(Step(
-    f"Análisis de la derivada de orden {n}",
-    f"Derivada: {sp.sstr(derivada_n)} | Dominio: {dom} | Rango: {ran}",
-    latex(derivada_n)
-))
+            f"Análisis de la derivada de orden {n}",
+            f"Derivada: {sp.sstr(derivada_n)} | Dominio: {dom} | Rango: {ran}",
+            latex(derivada_n)
+        ))
 
+    steps.append(Step(
+        "Resultado final",
+        f"Derivada de orden {order}.",
+        latex(current)
+    ))
+
+    return Solution(
+        "Derivadas",
+        raw,
+        latex(current),
+        steps,
+        f"Derivación de orden {order}"
+    )
     steps.append(Step("Resultado final", "Resultado obtenido mediante diferenciación simbólica.", latex(current)))
     rule_names = ", ".join(title for title, _, _ in _detected_derivative_rules(f))
     return Solution("Derivadas", raw, latex(current), steps,

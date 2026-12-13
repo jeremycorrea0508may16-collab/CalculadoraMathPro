@@ -5,6 +5,7 @@ from fastapi.staticfiles import StaticFiles
 from pathlib import Path
 from core import derivative, limit, domain, range_function
 import uvicorn
+from grafica import generar_grafica 
 
 ROOT = Path(__file__).parent
 app = FastAPI(title="CalculadoraMathPro")
@@ -69,6 +70,19 @@ def solve(
             status_code=400
         )
 
+@app.post("/api/graph")
+def graph(expression: str = Form(...)):
+    try:
+        image = generar_grafica(expression)
+        return {
+            "ok": True,
+            "image": image
+        }
+    except Exception as exc:
+        return JSONResponse(
+            {"ok": False, "error": str(exc)},
+            status_code=400
+        )
 
 if __name__ == "__main__":
     uvicorn.run("server:app", host="0.0.0.0", port=8765, reload=False)

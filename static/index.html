@@ -339,6 +339,7 @@ math-field{
   <div class="options"><label><input id="lhopital" type="checkbox" checked> Permitir L'Hôpital</label></div>
  </div>
  <button class="primary" onclick="solve()">Resolver ejercicio</button>
+<button class="primary" onclick="generateGraph()">Graficar</button>
 <div class="camera">
   <b>Capturar ejercicio</b>
   <p class="note">Fotografía un ejercicio o selecciona una imagen de tu dispositivo.</p>
@@ -405,6 +406,7 @@ math-field{
 <section class="panel">
  <div class="result-head"><h2>Procedimiento y resultado</h2><span class="status" id="status">Esperando un ejercicio</span></div>
  <div id="output"><div class="result"><p>Selecciona Límites o Derivadas, introduce una expresión y pulsa Resolver ejercicio.</p></div></div>
+<div id="graphOutput" style="margin-top:20px;text-align:center;"></div>
 </section>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.js"></script>
@@ -438,6 +440,39 @@ async function solve(){
  document.getElementById('status').textContent='Resolviendo…';
  try{const res=await fetch('/api/solve',{method:'POST',body:data});const j=await res.json();if(!j.ok)throw Error(j.error);render(j);document.getElementById('status').textContent='Cálculo completado'}
  catch(e){document.getElementById('output').innerHTML='<div class="result"><b>No se pudo resolver</b><p>'+esc(e.message)+'</p></div>';document.getElementById('status').textContent='Revisar expresión'}
+}
+
+async function generateGraph(){
+ const expr = latexToPlain(mf.getValue('latex'));
+
+ if(!expr){
+  alert('Escribe una expresión primero.');
+  return;
+ }
+
+ const data = new FormData();
+ data.append('expression', expr);
+
+ document.getElementById('status').textContent = 'Generando gráfica…';
+
+ try{
+  const res = await fetch('/api/graph', {
+   method: 'POST',
+   body: data
+  });
+
+  const j = await res.json();
+  if(!j.ok) throw Error(j.error);
+
+  document.getElementById('graphOutput').innerHTML =
+   '<img src="data:image/png;base64,' + j.image +
+   '" style="width:100%;max-width:850px;border-radius:10px;">';
+
+  document.getElementById('status').textContent = 'Gráfica generada';
+ }catch(e){
+  document.getElementById('status').textContent = 'Error al generar gráfica';
+  alert(e.message);
+ }
 }
 
 function render(j){

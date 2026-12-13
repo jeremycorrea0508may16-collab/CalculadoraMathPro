@@ -186,7 +186,7 @@ async function recognize(){
  try{
   const r=await Tesseract.recognize(img.src,'eng');
   let text=r.data.text.replace(/\s+/g,' ').trim();
-  text=text.replace(/[Ã—]/g,'*').replace(/[âˆ’]/g,'-');
+  text=text.replace(/[×]/g,'*').replace(/[−]/g,'-');
   mf.setValue(text);
   document.getElementById('ocrStatus').textContent='Texto reconocido. Revisa la expresión en el editor; el OCR puede confundir símbolos matemáticos.';
  }catch(e){

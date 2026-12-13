@@ -238,32 +238,32 @@ math-field{
 <body>
 <header>
   <img class="logo" src="/static/assets/logo_espe.png" alt="Logotipo oficial de la Universidad de las Fuerzas Armadas ESPE">
-  <div class="brand"><h1>CalculadoraMathPro</h1><p>Herramienta de lÃ­mites y derivadas Â· ESPE</p></div>
+  <div class="brand"><h1>CalculadoraMathPro</h1><p>Herramienta de límites y derivadas · ESPE</p></div>
 </header>
 <main>
 <section class="panel">
  <h2>Introduce tu ejercicio</h2>
  <div class="tabs">
   <button id="tabD" class="active" onclick="setTopic('derivative')">Derivadas</button>
-  <button id="tabL" onclick="setTopic('limit')">LÃ­mites</button>
+  <button id="tabL" onclick="setTopic('limit')">Límites</button>
  </div>
- <label>ExpresiÃ³n matemÃ¡tica</label>
+ <label>Expresión matemática</label>
  <math-field id="expr" virtual-keyboard-mode="onfocus" smart-mode></math-field>
  <div class="keypad" id="keys">
-  <button onclick="insert('7')">7</button><button onclick="insert('8')">8</button><button onclick="insert('9')">9</button><button onclick="insert('+')">+</button><button onclick="insert('-')">âˆ’</button>
-  <button onclick="insert('4')">4</button><button onclick="insert('5')">5</button><button onclick="insert('6')">6</button><button onclick="insert('*')">Ã—</button><button onclick="insert('/')">Ã·</button>
-  <button onclick="insert('1')">1</button><button onclick="insert('2')">2</button><button onclick="insert('3')">3</button><button onclick="insert('^2')">xÂ²</button><button onclick="insert('^')">xâ¿</button>
+  <button onclick="insert('7')">7</button><button onclick="insert('8')">8</button><button onclick="insert('9')">9</button><button onclick="insert('+')">+</button><button onclick="insert('-')">−</button>
+  <button onclick="insert('4')">4</button><button onclick="insert('5')">5</button><button onclick="insert('6')">6</button><button onclick="insert('*')">×</button><button onclick="insert('/')">÷</button>
+  <button onclick="insert('1')">1</button><button onclick="insert('2')">2</button><button onclick="insert('3')">3</button><button onclick="insert('^2')">x²</button><button onclick="insert('^')">xⁿ</button>
   <button onclick="insert('0')">0</button><button onclick="insert('.')">.</button><button onclick="insert('x')">x</button><button onclick="insert('(')">(</button><button onclick="insert(')')">)</button>
-  <button onclick="insert('\\sqrt{#0}')">âˆš</button><button onclick="insert('\\frac{#0}{#1}')">a/b</button><button onclick="insert('\\sin(#0)')">sin</button><button onclick="insert('\\cos(#0)')">cos</button><button onclick="insert('\\tan(#0)')">tan</button>
-  <button onclick="insert('\\ln(#0)')">ln</button><button onclick="insert('\\log(#0)')">log</button><button onclick="insert('\\pi')">Ï€</button><button onclick="insert('e')">e</button><button onclick="clearExpr()">AC</button>
+  <button onclick="insert('\\sqrt{#0}')">√</button><button onclick="insert('\\frac{#0}{#1}')">a/b</button><button onclick="insert('\\sin(#0)')">sin</button><button onclick="insert('\\cos(#0)')">cos</button><button onclick="insert('\\tan(#0)')">tan</button>
+  <button onclick="insert('\\ln(#0)')">ln</button><button onclick="insert('\\log(#0)')">log</button><button onclick="insert('\\pi')">π</button><button onclick="insert('e')">e</button><button onclick="clearExpr()">AC</button>
  </div>
  <div id="derivOpts">
-  <label>Orden de derivaciÃ³n</label><select id="order"><option value="1">Primera derivada</option><option value="2">Segunda derivada</option><option value="3">Tercera derivada</option><option value="4">Cuarta derivada</option><option value="5">Quinta derivada</option><option value="6">Sexta derivada</option><option value="7">Séptima derivada</option><option value="8">Octava derivada</option><option value="9">Novena derivada</option><option value="10">Décima derivada</option></select>
+  <label>Orden de derivación</label><select id="order"><option value="1">Primera derivada</option><option value="2">Segunda derivada</option><option value="3">Tercera derivada</option><option value="4">Cuarta derivada</option><option value="5">Quinta derivada</option><option value="6">Sexta derivada</option><option value="7">Séptima derivada</option><option value="8">Octava derivada</option><option value="9">Novena derivada</option><option value="10">Décima derivada</option></select>
  </div>
  <div id="limitOpts" class="hidden">
-  <label>El lÃ­mite cuando x tiende a</label><input id="point" value="0" placeholder="Ej. 0, 2, oo, -oo">
-  <label>DirecciÃ³n</label><select id="side"><option value="+-">Ambos lados</option><option value="+">Por la derecha</option><option value="-">Por la izquierda</option></select>
-  <div class="options"><label><input id="lhopital" type="checkbox" checked> Permitir L'HÃ´pital</label></div>
+  <label>El límite cuando x tiende a</label><input id="point" value="0" placeholder="Ej. 0, 2, oo, -oo">
+  <label>Dirección</label><select id="side"><option value="+-">Ambos lados</option><option value="+">Por la derecha</option><option value="-">Por la izquierda</option></select>
+  <div class="options"><label><input id="lhopital" type="checkbox" checked> Permitir L'Hôpital</label></div>
  </div>
  <button class="primary" onclick="solve()">Resolver ejercicio</button>
 <div class="camera">
@@ -331,7 +331,7 @@ math-field{
 </section>
 <section class="panel">
  <div class="result-head"><h2>Procedimiento y resultado</h2><span class="status" id="status">Esperando un ejercicio</span></div>
- <div id="output"><div class="result"><p>Selecciona LÃ­mites o Derivadas, introduce una expresiÃ³n y pulsa Resolver ejercicio.</p></div></div>
+ <div id="output"><div class="result"><p>Selecciona Límites o Derivadas, introduce una expresión y pulsa Resolver ejercicio.</p></div></div>
 </section>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.js"></script>
@@ -342,7 +342,7 @@ function setTopic(t){topic=t;document.getElementById('tabD').classList.toggle('a
 function insert(s){mf.insert(s)}
 function clearExpr(){mf.setValue('')}
 function latexToPlain(input){
- const s=String(input||'').replace(/\\left|\\right/g,'').replace(/\\[,;!]/g,' ').replace(/\\cdot|\\times/g,'*').replace(/\\div/g,'/').replace(/\\pi/g,'pi').replace(/\\ln/g,'ln').replace(/\\(sin|cos|tan|log|exp)/g,'$1').replace(/[âˆ’]/g,'-').replace(/[Ã—]/g,'*').replace(/[Ã·]/g,'/');
+ const s=String(input||'').replace(/\\left|\\right/g,'').replace(/\\[,;!]/g,' ').replace(/\\cdot|\\times/g,'*').replace(/\\div/g,'/').replace(/\\pi/g,'pi').replace(/\\ln/g,'ln').replace(/\\(sin|cos|tan|log|exp)/g,'$1').replace(/[−]/g,'-').replace(/[×]/g,'*').replace(/[÷]/g,'/');
  let i=0;
  function group(){while(i<s.length&&/\s/.test(s[i]))i++;if(s[i]==='{'){i++;const v=sequence('}');if(s[i]==='}')i++;return '('+v+')'}return atom()}
  function atom(){while(i<s.length&&/\s/.test(s[i]))i++;if(i>=s.length)return '';if(s[i]==='{')return group();if(s[i]==='\\'){i++;let start=i;while(i<s.length&&/[a-zA-Z]/.test(s[i]))i++;const cmd=s.slice(start,i);if(cmd==='frac'){const a=group(),b=group();return '(('+a+')/('+b+'))'}if(cmd==='sqrt')return 'sqrt('+group()+')';if(cmd==='pi')return 'pi';if(['sin','cos','tan','ln','log','exp'].includes(cmd))return cmd;if(cmd==='cdot'||cmd==='times')return '*';return cmd}if(/[0-9a-zA-Z.]/.test(s[i])){let start=i++;while(i<s.length&&/[0-9a-zA-Z.]/.test(s[i]))i++;return s.slice(start,i)}const c=s[i++];return c==='('?'(':c===')'?')':c}
@@ -350,18 +350,18 @@ function latexToPlain(input){
  i=0;return sequence('');
 }
 async function solve(){
- const expr=latexToPlain(mf.value); if(!expr){alert('Escribe una expresiÃ³n primero.');return}
+ const expr=latexToPlain(mf.value); if(!expr){alert('Escribe una expresión primero.');return}
  const data=new FormData();data.append('topic',topic);data.append('expression',expr);
  data.append('order',document.getElementById('order').value);
  data.append('point',document.getElementById('point').value);
  data.append('side',document.getElementById('side').value);
  data.append('lhopital',document.getElementById('lhopital').checked?'true':'false');
- document.getElementById('status').textContent='Resolviendoâ€¦';
- try{const res=await fetch('/api/solve',{method:'POST',body:data});const j=await res.json();if(!j.ok)throw Error(j.error);render(j);document.getElementById('status').textContent='CÃ¡lculo completado'}
- catch(e){document.getElementById('output').innerHTML='<div class="result"><b>No se pudo resolver</b><p>'+esc(e.message)+'</p></div>';document.getElementById('status').textContent='Revisar expresiÃ³n'}
+ document.getElementById('status').textContent='Resolviendo…';
+ try{const res=await fetch('/api/solve',{method:'POST',body:data});const j=await res.json();if(!j.ok)throw Error(j.error);render(j);document.getElementById('status').textContent='Cálculo completado'}
+ catch(e){document.getElementById('output').innerHTML='<div class="result"><b>No se pudo resolver</b><p>'+esc(e.message)+'</p></div>';document.getElementById('status').textContent='Revisar expresión'}
 }
 function render(j){
- let h='<div class="result"><div class="note">'+esc(j.topic)+' Â· MÃ©todo: '+esc(j.method)+'</div><div class="final">\\('+j.result+'\\)</div></div>';
+ let h='<div class="result"><div class="note">'+esc(j.topic)+' · Método: '+esc(j.method)+'</div><div class="final">\\('+j.result+'\\)</div></div>';
  j.steps.forEach(s=>{h+='<div class="step"><h3>'+esc(s.title)+'</h3><p>'+esc(s.explanation)+'</p>'+(s.expression?'<div class="math">\\['+s.expression+'\\]</div>':'')+'</div>'});
  if(j.note)h+='<p class="note">'+esc(j.note)+'</p>';document.getElementById('output').innerHTML=h;
  if(window.MathJax)MathJax.typesetPromise();
@@ -571,7 +571,7 @@ async function recognize(){
  try{
   const r=await Tesseract.recognize(img.src,'eng');
   let text=r.data.text.replace(/\s+/g,' ').trim();
-  text=text.replace(/[Ã—]/g,'*').replace(/[âˆ’]/g,'-');
+  text=text.replace(/[×]/g,'*').replace(/[−]/g,'-');
   mf.setValue(text);
   document.getElementById('ocrStatus').textContent='Texto reconocido. Revisa la expresión en el editor; el OCR puede confundir símbolos matemáticos.';
  }catch(e){

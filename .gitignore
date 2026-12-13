@@ -1,1 +1,4 @@
-.venv/echo __pycache__/echo *.pycecho .git/
+.venv/
+__pycache__/
+*.pyc
+.git/

@@ -5,11 +5,15 @@ from sympy.calculus.util import continuous_domain
 from sympy import S
 
 x = sp.Symbol("x", real=True)
+y = sp.Symbol("y", real=True)
 ALLOWED = {
-    "x": x, "pi": sp.pi, "E": sp.E, "e": sp.E,
+    "x": x, "y": y, "pi": sp.pi, "E": sp.E, "e": sp.E,
     "sin": sp.sin, "cos": sp.cos, "tan": sp.tan,
+    "cot": sp.cot, "sec": sp.sec, "csc": sp.csc,
     "asin": sp.asin, "acos": sp.acos, "atan": sp.atan,
+    "acot": sp.acot, "asec": sp.asec, "acsc": sp.acsc,
     "sinh": sp.sinh, "cosh": sp.cosh, "tanh": sp.tanh,
+    "asinh": sp.asinh, "acosh": sp.acosh, "atanh": sp.atanh,
     "ln": sp.log, "log": sp.log, "exp": sp.exp,
     "sqrt": sp.sqrt, "abs": sp.Abs
 }
@@ -44,8 +48,8 @@ def parse_expr(raw: str):
                            evaluate=True)
     except Exception as exc:
         raise ValueError("No se pudo interpretar la expresión. Revisa paréntesis, funciones y operadores.") from exc
-    if expr.free_symbols - {x}:
-        raise ValueError("Por ahora la variable permitida es x.")
+    if expr.free_symbols - {x, y}:
+        raise ValueError("Por ahora solo se permiten las variables x e y.")
     return expr
 
 def latex(expr):
@@ -54,24 +58,119 @@ def latex(expr):
 def fmt(expr):
     return str(sp.simplify(expr))
 
+def _detected_derivative_rules(expr):
+    """Detecta las reglas presentes en la expresión para explicar el cálculo."""
+    rules = []
+    seen = set()
+
+    def add(key, title, explanation, formula):
+        if key not in seen:
+            seen.add(key)
+            rules.append((title, explanation, formula))
+
+    nodes = list(sp.preorder_traversal(expr))
+    functions = {
+        sp.sin: ("Trigonométrica: seno", "La derivada del seno es el coseno; si su argumento depende de x, se multiplica por la derivada del argumento.", r"\frac{d}{dx}\sin(u)=\cos(u)u'"),
+        sp.cos: ("Trigonométrica: coseno", "La derivada del coseno es el seno negativo; se aplica la regla de la cadena cuando corresponde.", r"\frac{d}{dx}\cos(u)=-\sin(u)u'"),
+        sp.tan: ("Trigonométrica: tangente", "La derivada de la tangente es la secante al cuadrado, multiplicada por la derivada del argumento.", r"\frac{d}{dx}\tan(u)=\sec^2(u)u'"),
+        sp.cot: ("Trigonométrica: cotangente", "La derivada de la cotangente es menos cosecante al cuadrado, multiplicada por la derivada del argumento.", r"\frac{d}{dx}\cot(u)=-\csc^2(u)u'"),
+        sp.sec: ("Trigonométrica: secante", "La derivada de la secante es secante por tangente, multiplicada por la derivada del argumento.", r"\frac{d}{dx}\sec(u)=\sec(u)\tan(u)u'"),
+        sp.csc: ("Trigonométrica: cosecante", "La derivada de la cosecante es menos cosecante por cotangente, multiplicada por la derivada del argumento.", r"\frac{d}{dx}\csc(u)=-\csc(u)\cot(u)u'"),
+        sp.asin: ("Trigonométrica inversa: arcoseno", "Se utiliza la regla de la derivada del arcoseno y, si procede, la regla de la cadena.", r"\frac{d}{dx}\arcsin(u)=\frac{u'}{\sqrt{1-u^2}}"),
+        sp.acos: ("Trigonométrica inversa: arcocoseno", "Se utiliza la regla de la derivada del arcocoseno y la regla de la cadena.", r"\frac{d}{dx}\arccos(u)=-\frac{u'}{\sqrt{1-u^2}}"),
+        sp.atan: ("Trigonométrica inversa: arcotangente", "Se utiliza la regla de la derivada de la arcotangente y la regla de la cadena.", r"\frac{d}{dx}\arctan(u)=\frac{u'}{1+u^2}"),
+        sp.acot: ("Trigonométrica inversa: arcocotangente", "Se utiliza la derivada de la arcocotangente y la regla de la cadena.", r"\frac{d}{dx}\operatorname{arccot}(u)=-\frac{u'}{1+u^2}"),
+        sp.asec: ("Trigonométrica inversa: arcosecante", "Se utiliza la derivada de la arcosecante y la regla de la cadena.", r"\frac{d}{dx}\operatorname{arcsec}(u)=\frac{u'}{|u|\sqrt{u^2-1}}"),
+        sp.acsc: ("Trigonométrica inversa: arcocosecante", "Se utiliza la derivada de la arcocosecante y la regla de la cadena.", r"\frac{d}{dx}\operatorname{arccsc}(u)=-\frac{u'}{|u|\sqrt{u^2-1}}"),
+        sp.sinh: ("Hiperbólica: seno hiperbólico", "La derivada del seno hiperbólico es el coseno hiperbólico.", r"\frac{d}{dx}\sinh(u)=\cosh(u)u'"),
+        sp.cosh: ("Hiperbólica: coseno hiperbólico", "La derivada del coseno hiperbólico es el seno hiperbólico.", r"\frac{d}{dx}\cosh(u)=\sinh(u)u'"),
+        sp.tanh: ("Hiperbólica: tangente hiperbólica", "La derivada de la tangente hiperbólica es la secante hiperbólica al cuadrado.", r"\frac{d}{dx}\tanh(u)=\operatorname{sech}^2(u)u'"),
+        sp.asinh: ("Hiperbólica inversa: argumento seno", "Se aplica la derivada del arcoseno hiperbólico y la regla de la cadena.", r"\frac{d}{dx}\operatorname{asinh}(u)=\frac{u'}{\sqrt{u^2+1}}"),
+        sp.acosh: ("Hiperbólica inversa: argumento coseno", "Se aplica la derivada del arcocoseno hiperbólico y la regla de la cadena.", r"\frac{d}{dx}\operatorname{acosh}(u)=\frac{u'}{\sqrt{u-1}\sqrt{u+1}}"),
+        sp.atanh: ("Hiperbólica inversa: argumento tangente", "Se aplica la derivada del arcotangente hiperbólico y la regla de la cadena.", r"\frac{d}{dx}\operatorname{atanh}(u)=\frac{u'}{1-u^2}"),
+        sp.exp: ("Exponencial", "La derivada de una exponencial de base e conserva la exponencial y multiplica por la derivada del exponente.", r"\frac{d}{dx}e^{u}=e^{u}u'"),
+        sp.log: ("Logarítmica", "La derivada del logaritmo natural es la derivada del argumento dividida para el argumento.", r"\frac{d}{dx}\ln(u)=\frac{u'}{u}"),
+        sp.Abs: ("Valor absoluto", "Se aplica la derivada del valor absoluto por intervalos, donde la expresión interior no sea cero.", r"\frac{d}{dx}|u|=\frac{u}{|u|}u'\quad(u\ne0)"),
+    }
+
+    for node in nodes:
+        if node.func in functions:
+            title, explanation, formula = functions[node.func]
+            add(str(node.func), title, explanation, formula)
+        if isinstance(node, sp.Add):
+            add("sum", "Regla de la suma y la resta", "Se deriva cada término por separado, conservando los signos.", r"(u\pm v)'=u'\pm v'")
+        if isinstance(node, sp.Mul):
+            num, den = sp.fraction(node)
+            variable_factors = [arg for arg in node.args if arg.has(x) or arg.has(y)]
+            constant_factors = [arg for arg in node.args if not (arg.has(x) or arg.has(y))]
+            if den != 1 and den.has(x):
+                add("quotient", "Regla del cociente", "Cuando una expresión está dividida para otra, se deriva como numerador por derivada del denominador restado del denominador por derivada del numerador, todo sobre el denominador al cuadrado.", r"\left(\frac{u}{v}\right)'=\frac{u'v-uv'}{v^2}")
+            elif len(variable_factors) >= 2:
+                add("product", "Regla del producto", "Para dos factores dependientes de x, se deriva el primero por el segundo sin derivar, más el primero sin derivar por la derivada del segundo.", r"(uv)'=u'v+uv'")
+            elif len(variable_factors) == 1 and constant_factors:
+                add("constant-multiple", "Regla del factor constante", "El factor constante se conserva y se deriva únicamente la función que depende de x.", r"(c\,u)'=c\,u'")
+        if isinstance(node, sp.Pow) and node.has(x):
+            if node.exp.has(x):
+                add("general-power", "Potencia de base y exponente variables", "Cuando la base y el exponente dependen de x, se puede usar diferenciación logarítmica.", r"(u^v)'=u^v\left(v'\ln u+v\frac{u'}{u}\right)")
+            else:
+                add("power", "Regla de la potencia", "Se multiplica por el exponente y se reduce el exponente en una unidad; si la base es una función, se aplica además la regla de la cadena.", r"(u^n)'=nu^{n-1}u'")
+
+    # Toda función compuesta requiere derivar también su argumento.
+    for node in nodes:
+        if getattr(node, "args", ()) and node.has(x):
+            if node.func in (sp.sin, sp.cos, sp.tan, sp.cot, sp.sec, sp.csc,
+                             sp.asin, sp.acos, sp.atan, sp.acot, sp.asec, sp.acsc,
+                             sp.sinh, sp.cosh, sp.tanh, sp.asinh, sp.acosh, sp.atanh,
+                             sp.exp, sp.log, sp.Abs):
+                inner = node.args[0]
+                if inner != x and sp.diff(inner, x) != 1:
+                    add("chain", "Regla de la cadena", "Se deriva la función exterior y se multiplica por la derivada de la función interior.", r"(f(g(x)))'=f'(g(x))g'(x)")
+                break
+
+    if not rules:
+        add("constant", "Regla de la constante", "La derivada de una constante es cero; para una variable sola, la derivada de x es uno.", r"(c)'=0\qquad (x)'=1")
+    return rules
+
+
 def derivative(raw: str, order: int = 1) -> Solution:
     f = parse_expr(raw)
     if not 1 <= int(order) <= 10:
         raise ValueError("El orden debe estar entre 1 y 10.")
-    steps = [
-        Step("1. Identificar la función", "La función que se va a derivar es:", latex(sp.Eq(sp.Function("f")(x), f))),
-        Step("2. Aplicar las reglas de derivación", "Se calcula la derivada respetando las reglas de potencia, suma, producto, cociente y cadena según corresponda.")
-    ]
+
+    implicit = y in f.free_symbols
+    steps = [Step("1. Identificar la función", "La relación que se va a derivar es:",
+                  latex(sp.Eq(f, 0) if implicit else sp.Eq(sp.Function("f")(x), f)))]
+
+    if implicit:
+        steps.append(Step("2. Derivación implícita", "Se considera y como una función dependiente de x. Se deriva ambos lados respecto de x y se despeja la derivada de y.",
+                          r"\frac{dy}{dx}=-\frac{F_x}{F_y}"))
+        current = sp.idiff(f, y, x, int(order))
+        steps.append(Step("3. Aplicar las reglas de derivación", "Se aplican las reglas de potencia, suma, producto y cadena a los términos que contienen x e y.", latex(current)))
+        steps.append(Step("Resultado final", f"Derivada implícita de orden {order}.", latex(current)))
+        return Solution("Derivadas", raw, latex(current), steps,
+                        f"Derivación implícita de orden {order}",
+                        "Se interpreta la expresión ingresada como una relación igualada a cero, F(x,y)=0.")
+
     current = f
-    for n in range(1, int(order)+1):
-        nxt = sp.diff(current, x)
-        steps.append(Step(f"{n+2}. Derivada de orden {n}", 
-                          f"Se deriva la expresión anterior respecto de x.",
-                          latex(sp.Eq(sp.Derivative(sp.Function("f")(x), (x,n)), nxt))))
+    for n in range(1, int(order) + 1):
+        rules = _detected_derivative_rules(current)
+        if n == 1:
+            for title, explanation, formula in rules:
+                steps.append(Step(f"{len(steps)+1}. {title}", explanation, formula))
+        raw_next = sp.diff(current, x)
+        nxt = sp.simplify(raw_next)
+        if nxt != raw_next:
+            steps.append(Step(f"{len(steps)+1}. Simplificación algebraica", "Se simplifica la expresión obtenida sin cambiar su valor en el dominio correspondiente.", latex(nxt)))
+        steps.append(Step(f"{len(steps)+1}. Derivada de orden {n}",
+                          "Se deriva la expresión respecto de x aplicando las reglas identificadas.",
+                          latex(sp.Eq(sp.Derivative(sp.Function("f")(x), (x, n)), nxt))))
         current = nxt
-    steps.append(Step("Resultado", "Expresión simplificada:", latex(current)))
-    return Solution("Derivadas", raw, latex(current), steps, f"Derivación simbólica de orden {order}",
-                    "Los pasos intermedios muestran las expresiones sucesivas. Para funciones compuestas complejas, la expansión didáctica de cada regla puede requerir más detalle.")
+
+    steps.append(Step("Resultado final", "Resultado obtenido mediante diferenciación simbólica.", latex(current)))
+    rule_names = ", ".join(title for title, _, _ in _detected_derivative_rules(f))
+    return Solution("Derivadas", raw, latex(current), steps,
+                    f"Derivación simbólica de orden {order}; reglas detectadas: {rule_names}",
+                    "Las reglas mostradas se identifican a partir de la expresión. En expresiones combinadas pueden intervenir varias reglas a la vez.")
 
 def _indeterminate_kind(value):
     if value is sp.nan:

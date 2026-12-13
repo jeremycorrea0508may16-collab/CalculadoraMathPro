@@ -31,9 +31,12 @@ Desde un navegador compatible, abre la web y usa la opción del navegador «Inst
 - Se actualizó la caché de la aplicación para que el navegador cargue esta versión corregida.
 
 ## Alcance y limitaciones de esta versión
-- Calcula derivadas de orden 1 a 5 y límites laterales o bilaterales.
+- Calcula derivadas de orden 1 a 10 y límites laterales o bilaterales.
+- Identifica y explica las reglas de constante, factor constante, potencia, suma/resta, producto, cociente y cadena.
+- Incluye funciones trigonométricas e inversas, exponenciales, logarítmicas, hiperbólicas e hiperbólicas inversas.
+- Admite derivación implícita cuando se ingresa una relación con `x` e `y`, interpretada como `F(x,y)=0`.
 - Intenta aplicar L'Hôpital en indeterminaciones compatibles.
-- Muestra pasos explicativos disponibles en el motor actual; todavía no garantiza un desarrollo exhaustivo de todos los ejercicios o métodos.
+- Los pasos explican las reglas detectadas y muestran el cálculo simbólico; no constituyen todavía una demostración línea por línea de cada transformación algebraica.
 - El OCR usa Tesseract general, no un modelo especializado en escritura matemática. Revisa siempre la expresión reconocida.
 - Incluye el logotipo de ESPE proporcionado para este proyecto.
 

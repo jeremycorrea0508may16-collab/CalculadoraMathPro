@@ -146,6 +146,7 @@ def derivative(raw: str, order: int = 1) -> Solution:
                           r"\frac{dy}{dx}=-\frac{F_x}{F_y}"))
         current = sp.idiff(f, y, x, int(order))
         steps.append(Step("3. Aplicar las reglas de derivación", "Se aplican las reglas de potencia, suma, producto y cadena a los términos que contienen x e y.", latex(current)))
+            
         steps.append(Step("Resultado final", f"Derivada implícita de orden {order}.", latex(current)))
         return Solution("Derivadas", raw, latex(current), steps,
                         f"Derivación implícita de orden {order}",
@@ -165,6 +166,28 @@ def derivative(raw: str, order: int = 1) -> Solution:
                           "Se deriva la expresión respecto de x aplicando las reglas identificadas.",
                           latex(sp.Eq(sp.Derivative(sp.Function("f")(x), (x, n)), nxt))))
         current = nxt
+
+            # Analizar dominio y rango de cada derivada calculada.
+    derivada_n = f
+    for n in range(1, int(order) + 1):
+        derivada_n = sp.simplify(sp.diff(derivada_n, x))
+        expresion = sp.sstr(derivada_n)
+
+        try:
+            dom = domain(expresion).result
+        except Exception:
+            dom = "No se pudo determinar simbólicamente."
+
+        try:
+            ran = range_function(expresion).result
+        except Exception:
+            ran = "No se pudo determinar simbólicamente."
+
+        steps.append(Step(
+    f"Análisis de la derivada de orden {n}",
+    f"Derivada: {sp.sstr(derivada_n)} | Dominio: {dom} | Rango: {ran}",
+    latex(derivada_n)
+))
 
     steps.append(Step("Resultado final", "Resultado obtenido mediante diferenciación simbólica.", latex(current)))
     rule_names = ", ".join(title for title, _, _ in _detected_derivative_rules(f))
@@ -239,3 +262,122 @@ def limit(raw: str, point: str, side: str = "+", use_lhopital: bool = True) -> S
     return Solution("Límites", raw, latex(result), steps,
                     "Simplificación algebraica y, cuando corresponde, regla de L'Hôpital",
                     "El motor verifica el valor del límite. La secuencia mostrada es una explicación de los pasos principales; no constituye una demostración exhaustiva para todos los casos.")
+
+def _real_function(raw: str):
+    """Valida una función real de una sola variable."""
+    f = parse_expr(raw)
+
+    if y in f.free_symbols:
+        raise ValueError(
+            "Esta herramienta analiza funciones de una variable: x."
+        )
+
+    return f
+
+
+def domain(raw: str) -> Solution:
+    """Calcula el dominio real de una función."""
+    f = _real_function(raw)
+
+    steps = [
+        Step(
+            "1. Identificar la función",
+            "Se identifica la expresión matemática que se va a analizar.",
+            latex(sp.Eq(sp.Function("f")(x), f))
+        ),
+        Step(
+            "2. Analizar las restricciones",
+            "Se comprueban las restricciones de raíces, denominadores, "
+            "logaritmos y demás operaciones presentes."
+        )
+    ]
+
+    try:
+        result = continuous_domain(f, x, S.Reals)
+    except (NotImplementedError, ValueError, TypeError) as exc:
+        raise ValueError(
+            "No fue posible determinar simbólicamente el dominio "
+            "de esta expresión."
+        ) from exc
+
+    if result is sp.S.EmptySet:
+        raise ValueError("La función no tiene dominio real.")
+
+    steps.append(
+        Step(
+            "3. Expresar el dominio",
+            "Se presenta el conjunto de valores reales para los que "
+            "la función está definida y es continua.",
+            latex(result)
+        )
+    )
+
+    return Solution(
+        "Dominio",
+        raw,
+        latex(result),
+        steps,
+        "Análisis simbólico del dominio real",
+        "El resultado corresponde al conjunto de continuidad real "
+        "determinado por SymPy. Algunas funciones especiales pueden "
+        "requerir análisis adicional."
+    )
+
+
+def range_function(raw: str) -> Solution:
+    """Calcula el recorrido o rango real de una función."""
+    f = _real_function(raw)
+
+    steps = [
+        Step(
+            "1. Identificar la función",
+            "Se identifica la función cuyo recorrido se desea calcular.",
+            latex(sp.Eq(sp.Function("f")(x), f))
+        )
+    ]
+
+    try:
+        dom = continuous_domain(f, x, S.Reals)
+        steps.append(
+            Step(
+                "2. Determinar el dominio real",
+                "Se establece el conjunto de valores reales admisibles.",
+                latex(dom)
+            )
+        )
+
+        if dom is sp.S.EmptySet:
+            raise ValueError("La función no tiene dominio real.")
+
+        from sympy.calculus.util import function_range
+        result = function_range(f, x, dom)
+
+    except ValueError:
+        raise
+    except (NotImplementedError, TypeError, Exception) as exc:
+        raise ValueError(
+            "No fue posible determinar simbólicamente el rango "
+            "de esta expresión."
+        ) from exc
+
+    if result is sp.S.EmptySet:
+        raise ValueError("No se pudo obtener un rango real.")
+
+    steps.append(
+        Step(
+            "3. Calcular el recorrido",
+            "Se determinan los valores que puede tomar la función "
+            "en todo su dominio real.",
+            latex(result)
+        )
+    )
+
+    return Solution(
+        "Rango",
+        raw,
+        latex(result),
+        steps,
+        "Análisis simbólico del recorrido real",
+        "El rango se calcula mediante el análisis simbólico de SymPy. "
+        "Algunas funciones pueden no admitir una solución automática."
+    )
